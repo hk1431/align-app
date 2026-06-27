@@ -1,0 +1,24 @@
+---------------------------------------------------
+Here are the ownership and the certification details
+of the ALIGN 1.0
+---------------------------------------------------
+
+app_name - 						ALIGN
+app_alias - 					align
+app_author_name - 				My Company
+app_author_organizational - 	My Company
+app_author_organization - 		My Company
+app_author_locality - 			My Company
+app_author_state - 				Himachal Pradesh
+app_author_country - 			India
+app_password - 					voVe3cmj0gOE
+app_versionName - 				versionName "1.0"
+app_versionCode - 				100
+
+---------------------------------------------------
+The certification was created by WebIntoApp.com at
+the Friday 15th of May 2026 07:25:17 AM
+
+https://webintoapp.com
+---------------------------------------------------
+

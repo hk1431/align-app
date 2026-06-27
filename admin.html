@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALIGN — Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080818;--bg2:#0e0e22;--card:#12122a;--card2:#1a1a38;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --purple:#8b5cf6;--purple2:#7c3aed;--purple3:#a78bfa;--purple4:rgba(139,92,246,0.12);
+  --green:#10b981;--green4:rgba(16,185,129,0.12);
+  --red:#f43f5e;--red4:rgba(244,63,94,0.12);
+  --gold:#f59e0b;--gold4:rgba(245,158,11,0.12);
+  --blue:#38bdf8;--blue4:rgba(56,189,248,0.12);
+  --text:#f1f5f9;--text2:#94a3b8;--text3:#475569;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 10% 0%,rgba(139,92,246,0.07) 0%,transparent 60%)}
+
+/* PASSWORD GATE */
+#gate{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.gate-box{background:var(--card);border:1px solid var(--border2);border-radius:24px;padding:40px;max-width:380px;width:100%;text-align:center}
+.gate-logo{font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,#a78bfa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+.gate-sub{font-size:0.75rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;font-weight:700;margin-bottom:28px}
+.gate-inp{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;color:var(--text);font-size:0.9rem;font-family:'Plus Jakarta Sans',sans-serif;outline:none;text-align:center;letter-spacing:0.1em;margin-bottom:12px}
+.gate-inp:focus{border-color:var(--purple)}
+.btn-enter{width:100%;background:linear-gradient(135deg,var(--purple),var(--purple2));border:none;border-radius:12px;padding:14px;color:#fff;font-size:0.9rem;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;cursor:pointer}
+#gate-err{color:var(--red);font-size:0.8rem;margin-top:8px;display:none}
+
+/* ADMIN APP */
+#admin{display:none;padding:24px;max-width:1200px;margin:0 auto}
+.admin-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:gap}
+.admin-logo{font-size:1.4rem;font-weight:800;background:linear-gradient(135deg,#a78bfa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.admin-badge{background:var(--red4);border:1px solid rgba(244,63,94,0.3);border-radius:8px;padding:4px 12px;font-size:0.72rem;font-weight:700;color:var(--red);letter-spacing:0.06em}
+.btn-refresh{background:var(--purple4);border:1px solid rgba(139,92,246,0.3);border-radius:10px;color:var(--purple3);font-size:0.8rem;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;padding:8px 16px;cursor:pointer;transition:all 0.2s}
+.btn-refresh:hover{background:rgba(139,92,246,0.2)}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}
+.sc{background:var(--card2);border:1px solid var(--border);border-radius:18px;padding:18px;position:relative;overflow:hidden}
+.sc::after{content:'';position:absolute;bottom:-15px;right:-15px;width:60px;height:60px;border-radius:50%;opacity:0.2;filter:blur(14px)}
+.sc.p::after{background:var(--purple)}.sc.g::after{background:var(--green)}
+.sc.o::after{background:var(--gold)}.sc.b::after{background:var(--blue)}
+.sc.r::after{background:var(--red)}
+.sc-ic{font-size:1.3rem;margin-bottom:8px}
+.sc-num{font-size:1.8rem;font-weight:800;letter-spacing:-0.03em;line-height:1}
+.sc-lbl{font-size:0.68rem;color:var(--text3);font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-top:4px}
+
+/* CHART */
+.chart-card{background:var(--card2);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:24px}
+.card-hd{font-size:0.72rem;font-weight:700;color:var(--text3);letter-spacing:0.07em;text-transform:uppercase;margin-bottom:16px}
+.chart-bars{display:flex;align-items:flex-end;gap:8px;height:100px}
+.bar-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.bar{background:linear-gradient(180deg,var(--purple),var(--purple2));border-radius:6px 6px 0 0;width:100%;min-height:4px;transition:height 0.5s ease}
+.bar-lbl{font-size:0.6rem;color:var(--text3);font-weight:600;white-space:nowrap}
+.bar-num{font-size:0.65rem;color:var(--purple3);font-weight:700}
+
+/* TABLE */
+.table-card{background:var(--card2);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:24px}
+.table-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.search-inp{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 14px;color:var(--text);font-size:0.82rem;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:220px}
+.search-inp:focus{border-color:var(--purple)}
+table{width:100%;border-collapse:collapse}
+thead th{padding:12px 16px;text-align:left;font-size:0.68rem;font-weight:700;color:var(--text3);letter-spacing:0.07em;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--bg2)}
+tbody tr{border-bottom:1px solid var(--border);transition:background 0.15s}
+tbody tr:hover{background:rgba(139,92,246,0.04)}
+tbody tr:last-child{border-bottom:none}
+td{padding:12px 16px;font-size:0.82rem;vertical-align:middle}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:0.65rem;font-weight:800;letter-spacing:0.04em;white-space:nowrap}
+.b-g{background:var(--green4);color:var(--green)}
+.b-o{background:var(--gold4);color:var(--gold)}
+.b-p{background:var(--purple4);color:var(--purple3)}
+.b-r{background:var(--red4);color:var(--red)}
+.b-gray{background:rgba(71,85,105,0.2);color:var(--text3)}
+.user-email{font-weight:600;color:var(--text)}
+.user-id{font-size:0.68rem;color:var(--text3);margin-top:1px}
+.empty-row td{text-align:center;padding:40px;color:var(--text3)}
+
+/* LOADING */
+.loading{text-align:center;padding:60px;color:var(--text3)}
+.spin{display:inline-block;width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  #admin{padding:14px}
+  .stats{grid-template-columns:1fr 1fr}
+  .table-card{overflow-x:auto}
+  .admin-header{gap:12px}
+  .search-inp{width:160px}
+}
+</style>
+</head>
+<body>
+
+<!-- GATE -->
+<div id="gate">
+  <div class="gate-box">
+    <div class="gate-logo">✨ ALIGN</div>
+    <div class="gate-sub">Admin Dashboard</div>
+    <input class="gate-inp" type="password" id="gate-pass" placeholder="Enter admin password"
+      onkeydown="if(event.key==='Enter')checkGate()">
+    <button class="btn-enter" onclick="checkGate()">Access Dashboard →</button>
+    <div id="gate-err">❌ Wrong password!</div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin">
+  <div class="admin-header">
+    <div>
+      <div class="admin-logo">✨ ALIGN Admin</div>
+      <div style="font-size:0.72rem;color:var(--text3);margin-top:2px" id="last-updated"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="admin-badge">🔴 ADMIN ONLY</span>
+      <button class="btn-refresh" onclick="loadAll()">🔄 Refresh</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="sc p"><div class="sc-ic">👥</div><div class="sc-num" id="st-total">–</div><div class="sc-lbl">Total Users</div></div>
+    <div class="sc g"><div class="sc-ic">💎</div><div class="sc-num" id="st-paid">–</div><div class="sc-lbl">Paid Users</div></div>
+    <div class="sc o"><div class="sc-ic">⏳</div><div class="sc-num" id="st-trial">–</div><div class="sc-lbl">On Trial</div></div>
+    <div class="sc b"><div class="sc-ic">💰</div><div class="sc-num" id="st-rev">–</div><div class="sc-lbl">Est. Revenue</div></div>
+    <div class="sc r"><div class="sc-ic">📅</div><div class="sc-num" id="st-today">–</div><div class="sc-lbl">Today's Signups</div></div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-card">
+    <div class="card-hd">📈 New Signups — Last 7 Days</div>
+    <div class="chart-bars" id="chart-bars">
+      <div class="loading"><div class="spin"></div></div>
+    </div>
+  </div>
+
+  <!-- USER TABLE -->
+  <div class="table-card">
+    <div class="table-head">
+      <div class="card-hd" style="margin:0">👥 All Users</div>
+      <input class="search-inp" id="search" placeholder="🔍 Search email..." oninput="filterTable()">
+    </div>
+    <div id="table-wrap">
+      <div class="loading"><div class="spin"></div><div>Loading users...</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SB_URL='https://ejqzutuqbpjmlwvawxqv.supabase.co';
+const SB_SECRET='sb_secret_mSuipfT-RcIgjUEJ0hjkNw_Si_cZCzj';
+const ADMIN_PASS='Align@Admin2026';
+const{createClient}=supabase;
+const db=createClient(SB_URL,SB_SECRET,{
+  auth:{
+    autoRefreshToken:false,
+    persistSession:false,
+    detectSessionInUrl:false
+  },
+  global:{
+    headers:{'apikey':SB_SECRET,'Authorization':'Bearer '+SB_SECRET}
+  }
+});
+
+let allUsers=[];
+let allSubs=[];
+
+function checkGate(){
+  const p=document.getElementById('gate-pass').value;
+  if(p===ADMIN_PASS){
+    document.getElementById('gate').style.display='none';
+    document.getElementById('admin').style.display='block';
+    loadAll();
+  } else {
+    document.getElementById('gate-err').style.display='block';
+    document.getElementById('gate-pass').value='';
+  }
+}
+
+async function loadAll(){
+  document.getElementById('last-updated').textContent='Loading...';
+  await Promise.all([loadUsers(),loadSubs()]);
+  buildStats();
+  buildChart();
+  buildTable();
+  document.getElementById('last-updated').textContent='Last updated: '+new Date().toLocaleTimeString('en-IN');
+}
+
+async function loadUsers(){
+  try{
+    // Use direct REST API with service role key
+    const res=await fetch(SB_URL+'/rest/v1/rpc/get_all_users',{
+      method:'POST',
+      headers:{
+        'apikey':SB_SECRET,
+        'Authorization':'Bearer '+SB_SECRET,
+        'Content-Type':'application/json'
+      },
+      body:'{}'
+    });
+    if(res.ok){
+      allUsers=await res.json();
+      console.log('Users loaded:',allUsers.length);
+    } else {
+      const err=await res.text();
+      console.error('Users REST error:',err);
+      allUsers=allSubs.map(s=>({id:s.user_id,email:'User '+s.user_id.substring(0,8)+'...',created_at:s.created_at}));
+    }
+  }catch(e){
+    console.error('loadUsers:',e);
+    allUsers=allSubs.map(s=>({id:s.user_id,email:'User '+s.user_id.substring(0,8)+'...',created_at:s.created_at}));
+  }
+}
+
+async function loadSubs(){
+  try{
+    const res=await fetch(SB_URL+'/rest/v1/subscriptions?select=*',{
+      headers:{
+        'apikey':SB_SECRET,
+        'Authorization':'Bearer '+SB_SECRET,
+        'Content-Type':'application/json'
+      }
+    });
+    if(res.ok){
+      allSubs=await res.json();
+      console.log('Subs loaded:',allSubs.length);
+    } else {
+      console.error('Subs error:',res.status);
+      allSubs=[];
+    }
+  }catch(e){
+    console.error('loadSubs:',e);
+    allSubs=[];
+  }
+}
+
+function buildStats(){
+  const today=new Date().toISOString().split('T')[0];
+  const paid=allSubs.filter(s=>s.status==='paid'&&s.paid_until&&new Date(s.paid_until)>new Date());
+  const trial=allSubs.filter(s=>s.status!=='paid'||!s.paid_until);
+  const todayUsers=allUsers.filter(u=>u.created_at?.startsWith(today));
+
+  // Revenue estimate
+  const rev=paid.reduce((sum,s)=>{
+    if(s.plan?.includes('Pro'))return sum+599;
+    if(s.plan?.includes('Basic'))return sum+299;
+    return sum+299;
+  },0);
+
+  document.getElementById('st-total').textContent=allUsers.length;
+  document.getElementById('st-paid').textContent=paid.length;
+  document.getElementById('st-trial').textContent=trial.length;
+  document.getElementById('st-rev').textContent='₹'+rev.toLocaleString('en-IN');
+  document.getElementById('st-today').textContent=todayUsers.length;
+}
+
+function buildChart(){
+  const el=document.getElementById('chart-bars');
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    days.push(d.toISOString().split('T')[0]);
+  }
+  const counts=days.map(d=>allUsers.filter(u=>u.created_at?.startsWith(d)).length);
+  const max=Math.max(...counts,1);
+  const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  el.innerHTML=days.map((d,i)=>{
+    const dt=new Date(d);
+    const name=dayNames[dt.getDay()];
+    const h=Math.max(4,Math.round((counts[i]/max)*90));
+    return`<div class="bar-wrap">
+      <div class="bar-num">${counts[i]||''}</div>
+      <div class="bar" style="height:${h}px"></div>
+      <div class="bar-lbl">${name}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildTable(filter=''){
+  const wrap=document.getElementById('table-wrap');
+  const filtered=allUsers.filter(u=>!filter||u.email?.toLowerCase().includes(filter.toLowerCase()));
+
+  if(!filtered.length){
+    wrap.innerHTML=`<table><tbody><tr class="empty-row"><td colspan="5">No users found</td></tr></tbody></table>`;
+    return;
+  }
+
+  const rows=filtered.map(u=>{
+    const sub=allSubs.find(s=>s.user_id===u.id);
+    const isPaid=sub?.status==='paid'&&sub?.paid_until&&new Date(sub.paid_until)>new Date();
+    const trialEnd=sub?.trial_end?new Date(sub.trial_end):null;
+    const daysLeft=trialEnd?Math.ceil((trialEnd-new Date())/(864e5)):null;
+    const isExpired=daysLeft!==null&&daysLeft<=0&&!isPaid;
+
+    let planBadge='';
+    if(isPaid)planBadge=`<span class="badge b-g">💎 ${sub.plan||'Paid'}</span>`;
+    else if(isExpired)planBadge=`<span class="badge b-r">❌ Expired</span>`;
+    else if(daysLeft!==null)planBadge=`<span class="badge b-o">⏳ Trial (${daysLeft}d)</span>`;
+    else planBadge=`<span class="badge b-gray">No sub</span>`;
+
+    const joined=u.created_at?new Date(u.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'–';
+    const lastSign=u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'Never';
+    const provider=u.app_metadata?.provider||'email';
+
+    return`<tr>
+      <td><div class="user-email">${u.email||'–'}</div><div class="user-id">ID: ${u.id?.substring(0,8)}...</div></td>
+      <td>${planBadge}</td>
+      <td style="color:var(--text2)">${joined}</td>
+      <td style="color:var(--text2)">${lastSign}</td>
+      <td><span class="badge b-p">${provider}</span></td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML=`<table>
+    <thead><tr>
+      <th>User</th><th>Plan</th><th>Joined</th><th>Last Login</th><th>Provider</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function filterTable(){
+  const q=document.getElementById('search').value;
+  buildTable(q);
+}
+
+// Enter key for gate
+document.getElementById('gate-pass').addEventListener('keyup',e=>{
+  if(e.key==='Enter')checkGate();
+});
+</script>
+</body>
+</html>
